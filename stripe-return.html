@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Stridee</title>
+  <style>
+    :root { --bg: #eef0f3; --text: #14213d; --muted: #5c6b80; --ok: #1e7b4a; --info: #3d5a7c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.45; }
+    main { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 8px 0 20px; }
+    .card { background: #fff; border-radius: 18px; padding: 26px 22px; box-shadow: 0 1px 3px rgba(20, 33, 61, 0.08); }
+    .badge { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; margin-bottom: 14px; }
+    h1 { font-size: 21px; margin: 0 0 8px; }
+    p { margin: 0 0 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Stridee</div>
+    <div class="card">
+      <div class="badge" id="badge"></div>
+      <h1 id="title"></h1>
+      <p id="line1"></p>
+      <p id="line2"></p>
+    </div>
+  </main>
+  <script>
+    var mode = new URLSearchParams(window.location.search).get('stripe-connect');
+    var badge = document.getElementById('badge');
+    if (mode === 'refresh') {
+      badge.style.background = 'var(--info)';
+      badge.textContent = '↻';
+      document.getElementById('title').textContent = 'That link has expired';
+      document.getElementById('line1').textContent = 'Please go back to the Stridee app and tap “Set up Stripe payouts” again to get a new link.';
+      document.getElementById('line2').textContent = 'You can close this page.';
+    } else {
+      badge.style.background = 'var(--ok)';
+      badge.textContent = '✓';
+      document.getElementById('title').textContent = 'Thank you';
+      document.getElementById('line1').textContent = 'Your payout details have been sent to Stripe. Please go back to the Stridee app to continue.';
+      document.getElementById('line2').textContent = 'It can take a few minutes for Stripe to confirm everything, so the app may not show payouts as set up straight away. You can close this page.';
+    }
+  </script>
+</body>
+</html>
