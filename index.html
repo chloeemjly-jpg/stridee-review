@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Stridee</title>
+  <style>
+    :root {
+      --bg: #eef0f3;
+      --card: #ffffff;
+      --text: #14213d;
+      --muted: #5c6b80;
+      --line: #dfe4ea;
+      --brand: #4f7098;
+      --brand-dark: #3d5a7c;
+      --danger: #b3261e;
+      --danger-bg: #fbeeed;
+      --ok: #1e7b4a;
+      --ok-bg: #e9f6ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+    }
+    main { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 8px 0 20px; }
+    .card { background: var(--card); border-radius: 18px; padding: 22px 20px; box-shadow: 0 1px 3px rgba(20, 33, 61, 0.08); }
+    h1 { font-size: 21px; margin: 0 0 6px; }
+    p { margin: 0 0 14px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    dl { margin: 16px 0 18px; border-top: 1px solid var(--line); }
+    dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    dt { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+    dd { margin: 0; text-align: right; font-weight: 600; word-break: break-word; }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 14px; }
+    textarea, input[type="date"], input[type="file"] {
+      width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; color: var(--text);
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    button {
+      width: 100%; margin-top: 18px; padding: 15px; font: inherit; font-weight: 700; font-size: 16px;
+      color: #fff; background: var(--brand); border: 0; border-radius: 14px; cursor: pointer;
+    }
+    button:hover { background: var(--brand-dark); }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .banner { border-radius: 12px; padding: 12px 14px; margin: 14px 0 0; font-size: 15px; }
+    .banner.error { background: var(--danger-bg); color: var(--danger); }
+    .banner.ok { background: var(--ok-bg); color: var(--ok); }
+    .banner.info { background: #eef3f9; color: var(--brand-dark); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Stridee</div>
+    <div class="card" id="app"><p class="muted">Loading…</p></div>
+  </main>
+  <script>
+    var FUNCTION_URL = 'https://jwtujyhyctzogkloiznp.supabase.co/functions/v1/review-transporter-link';
+    var app = document.getElementById('app');
+    var token = new URLSearchParams(window.location.search).get('t');
+
+    function h(tag, attrs, children) {
+      var el = document.createElement(tag);
+      Object.keys(attrs || {}).forEach(function (key) {
+        if (key === 'class') el.className = attrs[key];
+        else if (key === 'text') el.textContent = attrs[key];
+        else el.setAttribute(key, attrs[key]);
+      });
+      (children || []).forEach(function (child) { if (child) el.appendChild(child); });
+      return el;
+    }
+    function show() {
+      app.textContent = '';
+      Array.prototype.slice.call(arguments).forEach(function (node) { if (node) app.appendChild(node); });
+    }
+    function banner(kind, text) { return h('div', { class: 'banner ' + kind, text: text }); }
+    function showError(text) { show(h('h1', { text: 'Sorry' }), banner('error', text)); }
+    function row(label, value) {
+      return h('div', {}, [h('dt', { text: label }), h('dd', { text: value || '—' })]);
+    }
+    function formatDate(iso) {
+      if (!iso) return 'Not provided';
+      var d = new Date(iso + 'T00:00:00Z');
+      return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    }
+    function post(options) {
+      return fetch(FUNCTION_URL, options).then(function (res) {
+        return res.json().catch(function () { return { error: 'Something went wrong. Please try again.' }; }).then(function (data) {
+          return { ok: res.ok, data: data };
+        });
+      });
+    }
+
+    function renderReview(info) {
+      var approving = info.decision === 'approve';
+      var title = approving ? 'Approve this document?' : 'Reject this document?';
+      var details = h('dl', {}, [
+        row('Transporter', info.tradingName ? info.tradingName + ' (' + (info.fullName || '') + ')' : info.fullName),
+        row('Document', info.documentLabel),
+        row('File', info.fileName),
+        row('Expiry date', formatDate(info.expiresOn)),
+        row('Current status', info.reviewStatus),
+      ]);
+      if (info.reviewStatus !== 'pending') {
+        show(h('h1', { text: info.documentLabel }), details, banner('info', 'Nothing to do: this document is already ' + info.reviewStatus + '.'));
+        return;
+      }
+      var reason = null;
+      var parts = [h('h1', { text: title }), details];
+      if (!approving) {
+        reason = h('textarea', { id: 'reason', maxlength: '500', placeholder: 'e.g. The photo is blurry, please upload a clearer copy.' });
+        parts.push(h('label', { for: 'reason', text: 'Reason (included in the email to the transporter)' }), reason);
+      }
+      var button = h('button', { type: 'button', class: approving ? '' : 'danger', text: approving ? 'Approve document' : 'Reject and email transporter' });
+      var message = h('div', {});
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        button.textContent = 'Working…';
+        post({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'confirm', token: token, reason: reason ? reason.value : '' }),
+        }).then(function (result) {
+          if (!result.ok || result.data.error) {
+            button.disabled = false;
+            button.textContent = approving ? 'Approve document' : 'Reject and email transporter';
+            message.textContent = '';
+            message.appendChild(banner('error', result.data.error || 'Something went wrong. Please try again.'));
+            return;
+          }
+          var nodes = [h('h1', { text: 'Done' }), banner('ok', result.data.message)];
+          (result.data.notes || []).forEach(function (note) { nodes.push(banner('info', note)); });
+          nodes.push(h('p', { class: 'muted', text: 'You can close this page.' }));
+          show.apply(null, nodes);
+        }).catch(function () {
+          button.disabled = false;
+          button.textContent = approving ? 'Approve document' : 'Reject and email transporter';
+          message.textContent = '';
+          message.appendChild(banner('error', 'Could not reach the server. Please check your connection and try again.'));
+        });
+      });
+      parts.push(button, message);
+      show.apply(null, parts);
+    }
+
+    function renderUpload(info) {
+      if (!info.usable) {
+        show(h('h1', { text: 'Upload a document' }), banner('info', info.message || 'This link can no longer be used.'));
+        return;
+      }
+      var tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      var file = h('input', { type: 'file', id: 'file', accept: 'application/pdf,image/*' });
+      var expiry = h('input', { type: 'date', id: 'expiry', min: tomorrow });
+      var button = h('button', { type: 'button', text: 'Upload document' });
+      var message = h('div', {});
+      button.addEventListener('click', function () {
+        message.textContent = '';
+        if (!file.files || !file.files[0]) { message.appendChild(banner('error', 'Please choose a file.')); return; }
+        if (!expiry.value) { message.appendChild(banner('error', 'Please enter the expiry date shown on the document.')); return; }
+        var form = new FormData();
+        form.set('token', token);
+        form.set('expires_on', expiry.value);
+        form.set('file', file.files[0]);
+        button.disabled = true;
+        button.textContent = 'Uploading…';
+        post({ method: 'POST', body: form }).then(function (result) {
+          if (!result.ok || result.data.error) {
+            button.disabled = false;
+            button.textContent = 'Upload document';
+            message.appendChild(banner('error', result.data.error || 'Something went wrong. Please try again.'));
+            return;
+          }
+          show(h('h1', { text: 'Thank you' }), banner('ok', result.data.message), h('p', { class: 'muted', text: 'You can close this page.' }));
+        }).catch(function () {
+          button.disabled = false;
+          button.textContent = 'Upload document';
+          message.appendChild(banner('error', 'Could not reach the server. Please check your connection and try again.'));
+        });
+      });
+      show(
+        h('h1', { text: 'Upload your ' + info.documentLabel }),
+        h('p', { class: 'muted', text: 'Hi ' + ((info.fullName || '').split(' ')[0] || 'there') + ', please upload a clear photo or PDF of your ' + info.documentLabel.toLowerCase() + '.' }),
+        h('label', { for: 'file', text: 'Document (photo or PDF, up to 10 MB)' }), file,
+        h('label', { for: 'expiry', text: 'Expiry date shown on the document' }), expiry,
+        button, message
+      );
+    }
+
+    if (!token) {
+      showError('This link is incomplete. Please use the link from your email.');
+    } else {
+      post({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'info', token: token }) })
+        .then(function (result) {
+          if (!result.ok || result.data.error) { showError(result.data.error || 'This link is invalid or has expired.'); return; }
+          if (result.data.kind === 'review') renderReview(result.data);
+          else if (result.data.kind === 'upload') renderUpload(result.data);
+          else showError('This link is invalid or has expired.');
+        })
+        .catch(function () { showError('Could not reach the server. Please check your connection and try again.'); });
+    }
+  </script>
+</body>
+</html>
